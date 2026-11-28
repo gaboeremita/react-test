@@ -22,10 +22,12 @@ export interface MockResponse {
   body: unknown
 }
 
-export function mockFetch(handler: (route: string) => MockResponse) {
+export function mockFetch(
+  handler: (route: string) => MockResponse | Promise<MockResponse>,
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(input)
-    const { status, body } = handler(
+    const { status, body } = await handler(
       `${request.method} ${new URL(request.url).pathname}`,
     )
     return new Response(JSON.stringify(body), {

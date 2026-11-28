@@ -3,26 +3,25 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { AUTH_STORAGE_KEY } from '../../store/slices/authSlice'
-import { mockFetch, renderRoute, TEST_SESSION, TEST_USER } from '../utils'
+import {
+  mockFetch,
+  renderRoute,
+  TEST_SESSION,
+  TEST_USER,
+  type MockResponse,
+} from '../utils'
 
 const EMPTY_POSTS_PAGE = { posts: [], total: 251, skip: 0, limit: 10 }
 
 describe('PostFormPage', () => {
-  it('creates a post and shows it in the table', async () => {
+  it('shows a created post in the table before the server confirms it', async () => {
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(TEST_SESSION))
+    let confirmCreation: (response: MockResponse) => void = () => {}
+    const serverConfirmation = new Promise<MockResponse>((resolve) => {
+      confirmCreation = resolve
+    })
     const fetchMock = mockFetch((route) => {
-      if (route === 'POST /auth/posts/add') {
-        return {
-          status: 201,
-          body: {
-            id: 252,
-            title: 'Mi primera publicación',
-            body: 'Contenido de prueba',
-            tags: ['react'],
-            userId: TEST_USER.id,
-          },
-        }
-      }
+      if (route === 'POST /auth/posts/add') return serverConfirmation
       if (route === 'GET /auth/posts') {
         return { status: 200, body: EMPTY_POSTS_PAGE }
       }
@@ -46,6 +45,25 @@ describe('PostFormPage', () => {
     expect(
       await screen.findByRole('cell', { name: 'Mi primera publicación' }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('status', { name: 'Guardando publicación' }),
+    ).toBeInTheDocument()
+
+    confirmCreation({
+      status: 201,
+      body: {
+        id: 252,
+        title: 'Mi primera publicación',
+        body: 'Contenido de prueba',
+        tags: ['react'],
+        userId: TEST_USER.id,
+      },
+    })
+    expect(await screen.findByText('Publicación creada.')).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '252' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('status', { name: 'Guardando publicación' }),
+    ).not.toBeInTheDocument()
 
     const createRequest = fetchMock.mock.calls
       .map(([request]) => request as Request)

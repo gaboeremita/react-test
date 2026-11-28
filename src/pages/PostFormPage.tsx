@@ -12,10 +12,9 @@ import {
 } from '../services/postsApi'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { selectUser } from '../store/slices/authSlice'
-import { addCreatedPost, updateCreatedPost } from '../store/slices/postsSlice'
+import { updateCreatedPost } from '../store/slices/postsSlice'
 import { showToast } from '../store/slices/uiSlice'
 import type { PostFormValues } from '../types/post'
-import { getPostCreateFailureMessage } from '../utils/postErrorMessages'
 
 const POST_FORM_CARD_CLASS_NAME = 'max-w-50rem'
 
@@ -34,40 +33,24 @@ function useFinishPostForm() {
     returnToPosts()
   }
 
-  const reportFailure = (summary: string | null) => {
-    if (summary) dispatch(showToast({ severity: 'error', summary }))
-  }
-
-  return { returnToPosts, finishWithSuccess, reportFailure }
+  return { returnToPosts, finishWithSuccess }
 }
 
 function CreatePostForm() {
-  const dispatch = useAppDispatch()
   const user = useAppSelector(selectUser)
-  const [createPost, { isLoading: isCreatingPost }] = useCreatePostMutation()
-  const { returnToPosts, finishWithSuccess, reportFailure } =
-    useFinishPostForm()
+  const [createPost] = useCreatePostMutation()
+  const { returnToPosts } = useFinishPostForm()
 
-  const handleSubmit = async (postFormValues: PostFormValues) => {
+  const handleSubmit = (postFormValues: PostFormValues) => {
     if (!user) return
 
-    const result = await createPost({ ...postFormValues, userId: user.id })
-    if (result.error) {
-      reportFailure(getPostCreateFailureMessage(result.error))
-      return
-    }
-
-    dispatch(addCreatedPost(result.data))
-    finishWithSuccess('Publicación creada.')
+    void createPost({ ...postFormValues, userId: user.id })
+    returnToPosts()
   }
 
   return (
     <Card title="Nueva publicación" className={POST_FORM_CARD_CLASS_NAME}>
-      <PostForm
-        onSubmit={handleSubmit}
-        onCancel={returnToPosts}
-        isSubmitting={isCreatingPost}
-      />
+      <PostForm onSubmit={handleSubmit} onCancel={returnToPosts} />
     </Card>
   )
 }

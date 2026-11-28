@@ -9,6 +9,7 @@ import {
 
 import type { RootState } from '..'
 import { api } from '../../services/api'
+import { logout } from './authSlice'
 
 export interface ToastNotification {
   id: string
@@ -59,6 +60,7 @@ const uiSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(logout, () => initialState)
       .addMatcher(isPending, (state, action) => {
         if (!isApiAction(action)) return
         state.pendingRequestIds.push(action.meta.requestId)

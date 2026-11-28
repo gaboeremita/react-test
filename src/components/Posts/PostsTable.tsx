@@ -23,6 +23,23 @@ import PostAuthorName from './PostAuthorName'
 import PostReactionCounts from './PostReactionCounts'
 import PostTagList from './PostTagList'
 
+interface PostsTableRow extends PostSummary {
+  isSaving?: boolean
+}
+
+function renderId(post: PostsTableRow) {
+  if (post.isSaving) {
+    return (
+      <i
+        className="pi pi-spin pi-spinner"
+        role="status"
+        aria-label="Guardando publicación"
+      />
+    )
+  }
+  return post.id
+}
+
 function renderAuthor(post: PostSummary) {
   return <PostAuthorName userId={post.userId} />
 }
@@ -74,7 +91,7 @@ export default function PostsTable() {
   const remainingServerPostsOnPage = serverPostsOnPage.filter(
     (serverPost) => !deletedPostIds.includes(serverPost.id),
   )
-  const postsOnPage: PostSummary[] = [
+  const postsOnPage: PostsTableRow[] = [
     ...createdPostsOnPage,
     ...remainingServerPostsOnPage.map((serverPost) => {
       const savedEdit = editedPosts[serverPost.id]
@@ -91,7 +108,7 @@ export default function PostsTable() {
   const totalPosts =
     (postsPage?.total ?? 0) + visibleCreatedPosts.length - deletedPostsCount
 
-  const renderActions = (post: PostSummary) => (
+  const renderActions = (post: PostsTableRow) => (
     <div className="flex gap-1">
       <Button
         icon="pi pi-eye"
@@ -100,6 +117,7 @@ export default function PostsTable() {
         aria-label={`Ver publicación ${post.id}`}
         tooltip="Ver"
         tooltipOptions={{ position: 'top' }}
+        disabled={post.isSaving}
         onClick={() => navigate(getPostDetailsPath(post.id))}
       />
       <Button
@@ -109,6 +127,7 @@ export default function PostsTable() {
         aria-label={`Editar publicación ${post.id}`}
         tooltip="Editar"
         tooltipOptions={{ position: 'top' }}
+        disabled={post.isSaving}
         onClick={() => navigate(getEditPostPath(post.id))}
       />
       <Button
@@ -119,6 +138,7 @@ export default function PostsTable() {
         aria-label={`Eliminar publicación ${post.id}`}
         tooltip="Eliminar"
         tooltipOptions={{ position: 'top' }}
+        disabled={post.isSaving}
         onClick={() => confirmPostDeletion(post)}
       />
     </div>
@@ -165,7 +185,7 @@ export default function PostsTable() {
       emptyMessage="No hay publicaciones."
       stripedRows
     >
-      <Column field="id" header="ID" />
+      <Column header="ID" body={renderId} />
       <Column field="title" header="Título" />
       <Column header="Usuario" body={renderAuthor} />
       <Column header="Tags" body={renderTags} />

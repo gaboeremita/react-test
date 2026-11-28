@@ -1,7 +1,10 @@
 import type { RootState } from '../store'
 import {
+  addCreatedPost,
+  confirmCreatedPost,
   discardEditedPost,
   markPostDeleted,
+  removeCreatedPost,
   restoreDeletedPost,
   saveEditedPost,
 } from '../store/slices/postsSlice'
@@ -17,6 +20,7 @@ import type {
 import type { PostsFilter } from '../types/postsFilter'
 import { getApiErrorKind, getQueryRejectionError } from '../utils/apiErrors'
 import {
+  getPostCreateFailureMessage,
   getPostDeleteFailureMessage,
   getPostUpdateFailureMessage,
 } from '../utils/postErrorMessages'
@@ -61,6 +65,38 @@ export const postsApi = api.injectEndpoints({
         method: 'POST',
         body: newPost,
       }),
+      async onQueryStarted(newPost, { dispatch, getState, queryFulfilled }) {
+        const createdPostIds = (getState() as RootState).posts.createdPosts.map(
+          (post) => post.id,
+        )
+        const temporaryId = Math.min(0, ...createdPostIds) - 1
+        dispatch(addCreatedPost({ ...newPost, id: temporaryId }))
+
+        const isPostStillSaving = () =>
+          (getState() as RootState).posts.createdPosts.some(
+            (post) => post.id === temporaryId,
+          )
+
+        try {
+          const { data: createdPost } = await queryFulfilled
+          if (!isPostStillSaving()) return
+          dispatch(
+            confirmCreatedPost({ temporaryId, serverId: createdPost.id }),
+          )
+          dispatch(
+            showToast({ severity: 'success', summary: 'Publicación creada.' }),
+          )
+        } catch (rejection) {
+          if (!isPostStillSaving()) return
+          dispatch(removeCreatedPost(temporaryId))
+          const failureMessage = getPostCreateFailureMessage(
+            getQueryRejectionError(rejection),
+          )
+          if (failureMessage) {
+            dispatch(showToast({ severity: 'error', summary: failureMessage }))
+          }
+        }
+      },
     }),
     getPost: builder.query<PostDetails, number>({
       query: (postId) => ({

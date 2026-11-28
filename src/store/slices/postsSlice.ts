@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 import type { RootState } from '..'
 import type {
   CreatedPost,
+  CreatedPostConfirmation,
   LocalPost,
   PostEdit,
   PostFormValues,
@@ -45,17 +46,27 @@ const postsSlice = createSlice({
       state.pagination.firstRowIndex = 0
     },
     addCreatedPost(state, action: PayloadAction<CreatedPost>) {
-      const newestCreatedPost = state.createdPosts[0]
-      const uniqueId = newestCreatedPost
-        ? Math.max(action.payload.id, newestCreatedPost.id + 1)
-        : action.payload.id
       state.createdPosts.unshift({
         ...action.payload,
-        id: uniqueId,
         reactions: { likes: 0, dislikes: 0 },
+        isSaving: true,
       })
       state.activeFilter = { kind: 'none' }
       state.pagination.firstRowIndex = 0
+    },
+    confirmCreatedPost(state, action: PayloadAction<CreatedPostConfirmation>) {
+      const savingPost = state.createdPosts.find(
+        (post) => post.id === action.payload.temporaryId,
+      )
+      if (!savingPost) return
+      const highestConfirmedId = Math.max(
+        0,
+        ...state.createdPosts
+          .filter((post) => !post.isSaving)
+          .map((post) => post.id),
+      )
+      savingPost.id = Math.max(action.payload.serverId, highestConfirmedId + 1)
+      savingPost.isSaving = false
     },
     updateCreatedPost(state, action: PayloadAction<PostEdit>) {
       const createdPost = state.createdPosts.find(
@@ -95,6 +106,7 @@ export const {
   setPagination,
   setActiveFilter,
   addCreatedPost,
+  confirmCreatedPost,
   updateCreatedPost,
   saveEditedPost,
   discardEditedPost,

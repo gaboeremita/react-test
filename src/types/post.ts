@@ -27,8 +27,14 @@ export interface CreatedPost extends CreatePostRequest {
   id: number
 }
 
+export interface CreatedPostConfirmation {
+  temporaryId: number
+  serverId: number
+}
+
 export interface LocalPost extends PostSummary {
   body: string
+  isSaving: boolean
 }
 
 export interface PostDetails extends CreatedPost {
