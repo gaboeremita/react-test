@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
 import { DataTable, type DataTablePageEvent } from 'primereact/datatable'
 import { Message } from 'primereact/message'
+import { Skeleton } from 'primereact/skeleton'
 
 import { useConfirmPostDeletion } from '../../hooks/useConfirmPostDeletion'
 import { getEditPostPath, getPostDetailsPath } from '../../routes/paths'
@@ -22,6 +24,32 @@ import type { PostSummary } from '../../types/post'
 import PostAuthorName from './PostAuthorName'
 import PostReactionCounts from './PostReactionCounts'
 import PostTagList from './PostTagList'
+
+const SKELETON_ROW_KEY_PREFIX = 'skeleton-'
+
+const columnSkeletons = {
+  id: <Skeleton width="2rem" />,
+  title: <Skeleton width="80%" />,
+  author: <Skeleton width="8rem" />,
+  tags: (
+    <div className="flex gap-1">
+      <Skeleton width="4rem" height="1.5rem" borderRadius="1rem" />
+      <Skeleton width="4rem" height="1.5rem" borderRadius="1rem" />
+    </div>
+  ),
+  reactions: <Skeleton width="6rem" />,
+  actions: (
+    <div className="flex gap-1">
+      <Skeleton shape="circle" size="2.5rem" />
+      <Skeleton shape="circle" size="2.5rem" />
+      <Skeleton shape="circle" size="2.5rem" />
+    </div>
+  ),
+}
+
+function renderSkeletonCell(cellSkeleton: ReactNode) {
+  return () => <div aria-hidden="true">{cellSkeleton}</div>
+}
 
 interface PostsTableRow extends PostSummary {
   isSaving?: boolean
@@ -144,6 +172,10 @@ export default function PostsTable() {
     </div>
   )
 
+  const skeletonRows = Array.from({ length: rowsPerPage }, (_, rowIndex) => ({
+    id: `${SKELETON_ROW_KEY_PREFIX}${rowIndex}`,
+  }))
+
   const handlePageChange = (pageEvent: DataTablePageEvent) => {
     dispatch(
       setPagination({
@@ -172,7 +204,7 @@ export default function PostsTable() {
 
   return (
     <DataTable
-      value={postsOnPage}
+      value={isFetching ? skeletonRows : postsOnPage}
       dataKey="id"
       lazy
       paginator
@@ -181,16 +213,49 @@ export default function PostsTable() {
       rowsPerPageOptions={POSTS_ROWS_PER_PAGE_OPTIONS}
       totalRecords={totalPosts}
       onPage={handlePageChange}
-      loading={isFetching}
+      aria-busy={isFetching}
       emptyMessage="No hay publicaciones."
       stripedRows
     >
-      <Column header="ID" body={renderId} />
-      <Column field="title" header="Título" />
-      <Column header="Usuario" body={renderAuthor} />
-      <Column header="Tags" body={renderTags} />
-      <Column header="Reacciones" body={renderReactions} />
-      <Column header="Acciones" body={renderActions} />
+      <Column
+        header="ID"
+        body={isFetching ? renderSkeletonCell(columnSkeletons.id) : renderId}
+      />
+      <Column
+        field="title"
+        header="Título"
+        body={
+          isFetching ? renderSkeletonCell(columnSkeletons.title) : undefined
+        }
+      />
+      <Column
+        header="Usuario"
+        body={
+          isFetching ? renderSkeletonCell(columnSkeletons.author) : renderAuthor
+        }
+      />
+      <Column
+        header="Tags"
+        body={
+          isFetching ? renderSkeletonCell(columnSkeletons.tags) : renderTags
+        }
+      />
+      <Column
+        header="Reacciones"
+        body={
+          isFetching
+            ? renderSkeletonCell(columnSkeletons.reactions)
+            : renderReactions
+        }
+      />
+      <Column
+        header="Acciones"
+        body={
+          isFetching
+            ? renderSkeletonCell(columnSkeletons.actions)
+            : renderActions
+        }
+      />
     </DataTable>
   )
 }

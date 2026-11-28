@@ -12,7 +12,6 @@ interface PostFormProps {
   initialValues?: PostFormValues
   onSubmit: (values: PostFormValues) => void
   onCancel: () => void
-  isSubmitting?: boolean
   submitRequiresChanges?: boolean
 }
 
@@ -22,7 +21,6 @@ export default function PostForm({
   initialValues = EMPTY_POST_FORM_VALUES,
   onSubmit,
   onCancel,
-  isSubmitting = false,
   submitRequiresChanges = false,
 }: PostFormProps) {
   const {
@@ -115,7 +113,6 @@ export default function PostForm({
         <Button
           type="submit"
           label="Guardar"
-          loading={isSubmitting}
           disabled={submitRequiresChanges && !hasChanges}
           className="w-auto"
         />

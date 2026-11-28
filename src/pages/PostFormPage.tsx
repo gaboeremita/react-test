@@ -1,9 +1,9 @@
 import { useNavigate, useParams } from 'react-router'
 
 import { Card } from 'primereact/card'
-import { ProgressSpinner } from 'primereact/progressspinner'
 
 import PostForm from '../components/Posts/PostForm'
+import PostFormSkeleton from '../components/Posts/PostFormSkeleton'
 import { usePostDetails } from '../hooks/usePostDetails'
 import { PATHS } from '../routes/paths'
 import {
@@ -84,9 +84,7 @@ function EditPostForm({ postIdText }: { postIdText: string }) {
           submitRequiresChanges
         />
       ) : (
-        <div className="flex justify-content-center p-4">
-          <ProgressSpinner aria-label="Cargando publicación" />
-        </div>
+        <PostFormSkeleton />
       )}
     </Card>
   )

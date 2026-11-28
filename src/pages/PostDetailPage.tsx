@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 import { Button } from 'primereact/button'
 import { Card } from 'primereact/card'
-import { ProgressSpinner } from 'primereact/progressspinner'
 
 import PostAuthorName from '../components/Posts/PostAuthorName'
+import PostDetailRow from '../components/Posts/PostDetailRow'
+import PostDetailsSkeleton from '../components/Posts/PostDetailsSkeleton'
 import PostReactionCounts from '../components/Posts/PostReactionCounts'
 import PostTagList from '../components/Posts/PostTagList'
 import { useConfirmPostDeletion } from '../hooks/useConfirmPostDeletion'
@@ -13,21 +13,6 @@ import { usePostDetails } from '../hooks/usePostDetails'
 import { getEditPostPath, PATHS } from '../routes/paths'
 
 const POST_DETAILS_CARD_CLASS_NAME = 'max-w-50rem'
-
-function PostDetailRow({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-column md:flex-row gap-1 md:gap-3">
-      <dt className="font-semibold md:w-8rem">{label}</dt>
-      <dd className="m-0">{children}</dd>
-    </div>
-  )
-}
 
 export default function PostDetailPage() {
   const { postId: postIdText = '' } = useParams()
@@ -43,13 +28,7 @@ export default function PostDetailPage() {
   }
 
   if (!post) {
-    return (
-      <Card className={POST_DETAILS_CARD_CLASS_NAME}>
-        <div className="flex justify-content-center p-4">
-          <ProgressSpinner aria-label="Cargando publicación" />
-        </div>
-      </Card>
-    )
+    return <PostDetailsSkeleton className={POST_DETAILS_CARD_CLASS_NAME} />
   }
 
   return (
