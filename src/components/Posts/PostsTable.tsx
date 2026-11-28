@@ -1,14 +1,18 @@
+import { useNavigate } from 'react-router'
+
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
 import { DataTable, type DataTablePageEvent } from 'primereact/datatable'
 import { Message } from 'primereact/message'
 import { Tag } from 'primereact/tag'
 
+import { getEditPostPath } from '../../routes/paths'
 import { useGetPostsQuery } from '../../services/postsApi'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import {
   POSTS_ROWS_PER_PAGE_OPTIONS,
   selectCreatedPosts,
+  selectEditedPosts,
   selectPostsActiveFilter,
   selectPostsPagination,
   setPagination,
@@ -50,6 +54,8 @@ export default function PostsTable() {
   const { firstRowIndex, rowsPerPage } = useAppSelector(selectPostsPagination)
   const activeFilter = useAppSelector(selectPostsActiveFilter)
   const createdPosts = useAppSelector(selectCreatedPosts)
+  const editedPosts = useAppSelector(selectEditedPosts)
+  const navigate = useNavigate()
 
   const visibleCreatedPosts = activeFilter.kind === 'none' ? createdPosts : []
   const createdPostsOnPage = visibleCreatedPosts.slice(
@@ -76,10 +82,28 @@ export default function PostsTable() {
     { skip: serverRowsOnPage === 0 },
   )
 
+  const serverPostsOnPage = serverRowsOnPage > 0 ? (postsPage?.posts ?? []) : []
   const postsOnPage: PostSummary[] = [
     ...createdPostsOnPage,
-    ...(serverRowsOnPage > 0 ? (postsPage?.posts ?? []) : []),
+    ...serverPostsOnPage.map((serverPost) => {
+      const savedEdit = editedPosts[serverPost.id]
+      return savedEdit
+        ? { ...serverPost, title: savedEdit.title, tags: savedEdit.tags }
+        : serverPost
+    }),
   ]
+
+  const renderActions = (post: PostSummary) => (
+    <Button
+      icon="pi pi-pencil"
+      rounded
+      text
+      aria-label={`Editar publicación ${post.id}`}
+      tooltip="Editar"
+      tooltipOptions={{ position: 'top' }}
+      onClick={() => navigate(getEditPostPath(post.id))}
+    />
+  )
   const totalPosts = (postsPage?.total ?? 0) + visibleCreatedPosts.length
 
   const handlePageChange = (pageEvent: DataTablePageEvent) => {
@@ -128,6 +152,7 @@ export default function PostsTable() {
       <Column header="Usuario" body={renderAuthor} />
       <Column header="Tags" body={renderTags} />
       <Column header="Reacciones" body={renderReactions} />
+      <Column header="Acciones" body={renderActions} />
     </DataTable>
   )
 }

@@ -10,15 +10,17 @@ import { useLoginMutation } from '../services/authApi'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { selectToken, setCredentials } from '../store/slices/authSlice'
 import type { LoginCredentials } from '../types/auth'
+import { CONNECTION_ERROR_MESSAGE, getApiErrorKind } from '../utils/apiErrors'
 
 function getLoginErrorMessage(
   error: FetchBaseQueryError | SerializedError | undefined,
 ) {
   if (!error) return undefined
-  if ('status' in error && (error.status === 400 || error.status === 401)) {
+  const errorKind = getApiErrorKind(error)
+  if (errorKind === 'badRequest' || errorKind === 'unauthorized') {
     return 'Usuario o contraseña incorrectos.'
   }
-  return 'No se pudo conectar con el servidor. Intente de nuevo.'
+  return CONNECTION_ERROR_MESSAGE
 }
 
 export default function LoginPage() {

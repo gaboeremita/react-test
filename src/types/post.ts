@@ -31,6 +31,13 @@ export interface LocalPost extends PostSummary {
   body: string
 }
 
+export type PostDetails = CreatedPost
+
+export interface PostEdit {
+  postId: number
+  values: PostFormValues
+}
+
 export interface PostsPage {
   posts: PostSummary[]
   total: number

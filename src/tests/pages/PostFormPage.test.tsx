@@ -57,4 +57,142 @@ describe('PostFormPage', () => {
       userId: TEST_USER.id,
     })
   })
+
+  it('edits a post and shows the change in the table', async () => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(TEST_SESSION))
+    const originalPost = {
+      id: 1,
+      title: 'Título original',
+      body: 'Contenido original',
+      tags: ['history'],
+      userId: 121,
+    }
+    const fetchMock = mockFetch((route) => {
+      if (route === 'GET /auth/posts/1') {
+        return { status: 200, body: originalPost }
+      }
+      if (route === 'PUT /auth/posts/1') {
+        return {
+          status: 200,
+          body: { ...originalPost, title: 'Título editado' },
+        }
+      }
+      if (route === 'GET /auth/posts') {
+        return {
+          status: 200,
+          body: {
+            posts: [{ ...originalPost, reactions: { likes: 0, dislikes: 0 } }],
+            total: 251,
+            skip: 0,
+            limit: 10,
+          },
+        }
+      }
+      if (route === 'GET /auth/posts/tag-list') {
+        return { status: 200, body: [] }
+      }
+      return { status: 200, body: TEST_USER }
+    })
+    const { router } = renderRoute('/posts/1/edit')
+    const user = userEvent.setup()
+
+    const titleInput = await screen.findByLabelText('Título')
+    expect(titleInput).toHaveValue('Título original')
+    await user.clear(titleInput)
+    await user.type(titleInput, 'Título editado')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/posts'))
+    expect(
+      await screen.findByRole('cell', { name: 'Título editado' }),
+    ).toBeInTheDocument()
+
+    const updateRequest = fetchMock.mock.calls
+      .map(([request]) => request as Request)
+      .find((request) => request.method === 'PUT')
+    expect(await updateRequest?.json()).toEqual({
+      title: 'Título editado',
+      body: 'Contenido original',
+      tags: ['history'],
+    })
+  })
+
+  it('rolls back an optimistic edit when the server rejects it', async () => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(TEST_SESSION))
+    const originalPost = {
+      id: 1,
+      title: 'Título original',
+      body: 'Contenido original',
+      tags: ['history'],
+      userId: 121,
+    }
+    mockFetch((route) => {
+      if (route === 'GET /auth/posts/1') {
+        return { status: 200, body: originalPost }
+      }
+      if (route === 'PUT /auth/posts/1') {
+        return { status: 500, body: { message: 'Internal error' } }
+      }
+      if (route === 'GET /auth/posts') {
+        return {
+          status: 200,
+          body: {
+            posts: [{ ...originalPost, reactions: { likes: 0, dislikes: 0 } }],
+            total: 251,
+            skip: 0,
+            limit: 10,
+          },
+        }
+      }
+      if (route === 'GET /auth/posts/tag-list') {
+        return { status: 200, body: [] }
+      }
+      return { status: 200, body: TEST_USER }
+    })
+    renderRoute('/posts/1/edit')
+    const user = userEvent.setup()
+
+    const titleInput = await screen.findByLabelText('Título')
+    await user.clear(titleInput)
+    await user.type(titleInput, 'Título editado')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(
+      await screen.findByText(
+        'El servidor no pudo actualizar la publicación 1. Intente de nuevo.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('cell', { name: 'Título original' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('cell', { name: 'Título editado' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('returns to the list with an error toast when the post does not exist', async () => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(TEST_SESSION))
+    mockFetch((route) => {
+      if (route === 'GET /auth/posts/9999') {
+        return {
+          status: 404,
+          body: { message: "Post with id '9999' not found" },
+        }
+      }
+      if (route === 'GET /auth/posts') {
+        return { status: 200, body: EMPTY_POSTS_PAGE }
+      }
+      if (route === 'GET /auth/posts/tag-list') {
+        return { status: 200, body: [] }
+      }
+      return { status: 200, body: TEST_USER }
+    })
+
+    const { router } = renderRoute('/posts/9999/edit')
+
+    expect(
+      await screen.findByText('La publicación 9999 no existe.'),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/posts')
+  })
 })

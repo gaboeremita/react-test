@@ -17,6 +17,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: PATHS.posts, element: <PostsPage /> },
           { path: PATHS.newPost, element: <PostFormPage /> },
+          { path: PATHS.editPost, element: <PostFormPage /> },
         ],
       },
     ],

@@ -1,13 +1,21 @@
+import type { RootState } from '../store'
+import { discardEditedPost, saveEditedPost } from '../store/slices/postsSlice'
+import { showToast } from '../store/slices/uiSlice'
 import type {
   CreatedPost,
   CreatePostRequest,
+  PostDetails,
+  PostEdit,
   PostsPage,
   PostsPageRequest,
 } from '../types/post'
 import type { PostsFilter } from '../types/postsFilter'
+import type { ApiError } from '../utils/apiErrors'
+import { getPostUpdateFailureMessage } from '../utils/postErrorMessages'
 import { api } from './api'
 
 const POST_SUMMARY_FIELDS = 'title,tags,reactions,userId'
+const POST_DETAILS_FIELDS = 'title,body,tags,userId'
 
 function getFilterRequest(filter: PostsFilter) {
   switch (filter.kind) {
@@ -46,8 +54,60 @@ export const postsApi = api.injectEndpoints({
         body: newPost,
       }),
     }),
+    getPost: builder.query<PostDetails, number>({
+      query: (postId) => ({
+        url: `/posts/${postId}`,
+        params: { select: POST_DETAILS_FIELDS },
+      }),
+    }),
+    updatePost: builder.mutation<PostDetails, PostEdit>({
+      query: ({ postId, values }) => ({
+        url: `/posts/${postId}`,
+        method: 'PUT',
+        body: values,
+      }),
+      async onQueryStarted(
+        { postId, values },
+        { dispatch, getState, queryFulfilled },
+      ) {
+        const previousEdit = (getState() as RootState).posts.editedPosts[postId]
+        dispatch(saveEditedPost({ postId, values }))
+
+        try {
+          await queryFulfilled
+          dispatch(
+            showToast({
+              severity: 'success',
+              summary: 'Publicación actualizada.',
+            }),
+          )
+        } catch (rejection) {
+          dispatch(
+            previousEdit
+              ? saveEditedPost({ postId, values: previousEdit })
+              : discardEditedPost(postId),
+          )
+          const { error, isUnhandledError } = rejection as {
+            error: ApiError
+            isUnhandledError: boolean
+          }
+          const failureMessage = getPostUpdateFailureMessage(
+            postId,
+            isUnhandledError ? undefined : error,
+          )
+          if (failureMessage) {
+            dispatch(showToast({ severity: 'error', summary: failureMessage }))
+          }
+        }
+      },
+    }),
   }),
 })
 
-export const { useGetPostsQuery, useGetPostTagsQuery, useCreatePostMutation } =
-  postsApi
+export const {
+  useGetPostsQuery,
+  useGetPostTagsQuery,
+  useCreatePostMutation,
+  useGetPostQuery,
+  useUpdatePostMutation,
+} = postsApi

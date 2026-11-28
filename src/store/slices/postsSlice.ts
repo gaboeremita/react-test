@@ -1,7 +1,12 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
 
 import type { RootState } from '..'
-import type { CreatedPost, LocalPost } from '../../types/post'
+import type {
+  CreatedPost,
+  LocalPost,
+  PostEdit,
+  PostFormValues,
+} from '../../types/post'
 import type { PostsFilter } from '../../types/postsFilter'
 import { logout } from './authSlice'
 
@@ -16,12 +21,14 @@ export interface PostsState {
   pagination: PostsPagination
   activeFilter: PostsFilter
   createdPosts: LocalPost[]
+  editedPosts: Record<number, PostFormValues>
 }
 
 const initialState: PostsState = {
   pagination: { firstRowIndex: 0, rowsPerPage: POSTS_ROWS_PER_PAGE_OPTIONS[0] },
   activeFilter: { kind: 'none' },
   createdPosts: [],
+  editedPosts: {},
 }
 
 const postsSlice = createSlice({
@@ -48,19 +55,38 @@ const postsSlice = createSlice({
       state.activeFilter = { kind: 'none' }
       state.pagination.firstRowIndex = 0
     },
+    updateCreatedPost(state, action: PayloadAction<PostEdit>) {
+      const createdPost = state.createdPosts.find(
+        (post) => post.id === action.payload.postId,
+      )
+      if (createdPost) Object.assign(createdPost, action.payload.values)
+    },
+    saveEditedPost(state, action: PayloadAction<PostEdit>) {
+      state.editedPosts[action.payload.postId] = action.payload.values
+    },
+    discardEditedPost(state, action: PayloadAction<number>) {
+      delete state.editedPosts[action.payload]
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(logout, () => initialState)
   },
 })
 
-export const { setPagination, setActiveFilter, addCreatedPost } =
-  postsSlice.actions
+export const {
+  setPagination,
+  setActiveFilter,
+  addCreatedPost,
+  updateCreatedPost,
+  saveEditedPost,
+  discardEditedPost,
+} = postsSlice.actions
 
 export const selectPostsPagination = (state: RootState) =>
   state.posts.pagination
 export const selectPostsActiveFilter = (state: RootState) =>
   state.posts.activeFilter
 export const selectCreatedPosts = (state: RootState) => state.posts.createdPosts
+export const selectEditedPosts = (state: RootState) => state.posts.editedPosts
 
 export default postsSlice.reducer

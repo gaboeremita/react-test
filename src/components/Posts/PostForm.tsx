@@ -9,20 +9,28 @@ import FormField from '../FormField'
 import PostTagsInput from './PostTagsInput'
 
 interface PostFormProps {
+  initialValues?: PostFormValues
   onSubmit: (values: PostFormValues) => void
   onCancel: () => void
   isSubmitting?: boolean
+  submitRequiresChanges?: boolean
 }
 
 const EMPTY_POST_FORM_VALUES: PostFormValues = { title: '', body: '', tags: [] }
 
 export default function PostForm({
+  initialValues = EMPTY_POST_FORM_VALUES,
   onSubmit,
   onCancel,
   isSubmitting = false,
+  submitRequiresChanges = false,
 }: PostFormProps) {
-  const { control, handleSubmit } = useForm<PostFormValues>({
-    defaultValues: EMPTY_POST_FORM_VALUES,
+  const {
+    control,
+    handleSubmit,
+    formState: { isDirty: hasChanges },
+  } = useForm<PostFormValues>({
+    defaultValues: initialValues,
   })
 
   return (
@@ -108,6 +116,7 @@ export default function PostForm({
           type="submit"
           label="Guardar"
           loading={isSubmitting}
+          disabled={submitRequiresChanges && !hasChanges}
           className="w-auto"
         />
       </div>
