@@ -3,9 +3,11 @@ import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import { api } from '../services/api'
 import { listenerMiddleware } from './listenerMiddleware'
 import authReducer from './slices/authSlice'
+import postsReducer from './slices/postsSlice'
 
 const rootReducer = combineReducers({
   auth: authReducer,
+  posts: postsReducer,
   [api.reducerPath]: api.reducer,
 })
 

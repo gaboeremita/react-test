@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import LoginForm from '../../components/LoginForm'
+import LoginForm from '../../../components/Login/LoginForm'
 
 describe('LoginForm', () => {
   it('shows required errors and does not submit when fields are empty', async () => {

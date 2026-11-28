@@ -5,8 +5,8 @@ import { InputText } from 'primereact/inputtext'
 import { Message } from 'primereact/message'
 import { Password } from 'primereact/password'
 
-import type { LoginCredentials } from '../types/auth'
-import FormField from './FormField'
+import type { LoginCredentials } from '../../types/auth'
+import FormField from '../FormField'
 
 interface LoginFormProps {
   onSubmit: (credentials: LoginCredentials) => void

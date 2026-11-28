@@ -13,7 +13,12 @@ interface FormFieldProps {
   children: (a11yProps: FieldA11yProps) => ReactNode
 }
 
-function FormField({ id, label, error, children }: FormFieldProps) {
+export default function FormField({
+  id,
+  label,
+  error,
+  children,
+}: FormFieldProps) {
   const errorId = `${id}-error`
 
   return (
@@ -32,5 +37,3 @@ function FormField({ id, label, error, children }: FormFieldProps) {
     </div>
   )
 }
-
-export default FormField

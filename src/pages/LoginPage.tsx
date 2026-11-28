@@ -4,7 +4,7 @@ import { Navigate, useLocation } from 'react-router'
 
 import { Card } from 'primereact/card'
 
-import LoginForm from '../components/LoginForm'
+import LoginForm from '../components/Login/LoginForm'
 import { PATHS, type RedirectState } from '../routes/paths'
 import { useLoginMutation } from '../services/authApi'
 import { useAppDispatch, useAppSelector } from '../store/hooks'

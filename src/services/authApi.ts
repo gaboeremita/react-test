@@ -10,7 +10,7 @@ export const authApi = api.injectEndpoints({
   endpoints: (build) => ({
     login: build.mutation<AuthSession, LoginCredentials>({
       query: (credentials) => ({
-        url: '/auth/login',
+        url: '/login',
         method: 'POST',
         body: credentials,
       }),
@@ -28,7 +28,7 @@ export const authApi = api.injectEndpoints({
       }),
     }),
     getMe: build.query<AuthUser, void>({
-      query: () => '/auth/me',
+      query: () => '/me',
     }),
   }),
 })
