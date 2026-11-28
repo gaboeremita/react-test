@@ -4,6 +4,7 @@ export const PATHS = {
   newPost: '/posts/new',
   postDetails: '/posts/:postId',
   editPost: '/posts/:postId/edit',
+  docs: '/docs',
 } as const
 
 export function getPostDetailsPath(postId: number) {
