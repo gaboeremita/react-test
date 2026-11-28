@@ -4,6 +4,7 @@ import { Button } from 'primereact/button'
 import { ConfirmDialog } from 'primereact/confirmdialog'
 import { Toolbar } from 'primereact/toolbar'
 
+import LoadingBar from '../components/LoadingBar'
 import ToastHost from '../components/ToastHost'
 import { PATHS } from '../routes/paths'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
@@ -72,6 +73,7 @@ export default function AppLayout() {
             </div>
           }
         />
+        <LoadingBar />
       </header>
       <main className="p-4">
         <Outlet />

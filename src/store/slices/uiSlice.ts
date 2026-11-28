@@ -1,6 +1,14 @@
-import { createSlice, nanoid, type PayloadAction } from '@reduxjs/toolkit'
+import {
+  createSlice,
+  isFulfilled,
+  isPending,
+  isRejected,
+  nanoid,
+  type PayloadAction,
+} from '@reduxjs/toolkit'
 
 import type { RootState } from '..'
+import { api } from '../../services/api'
 
 export interface ToastNotification {
   id: string
@@ -10,10 +18,25 @@ export interface ToastNotification {
 
 export interface UiState {
   pendingToasts: ToastNotification[]
+  pendingRequestIds: string[]
 }
 
 const initialState: UiState = {
   pendingToasts: [],
+  pendingRequestIds: [],
+}
+
+const isApiAction = (action: { type: string }) =>
+  action.type.startsWith(`${api.reducerPath}/`)
+
+const removeFinishedRequest = (
+  state: UiState,
+  action: { type: string; meta: { requestId: string } },
+) => {
+  if (!isApiAction(action)) return
+  state.pendingRequestIds = state.pendingRequestIds.filter(
+    (requestId) => requestId !== action.meta.requestId,
+  )
 }
 
 const uiSlice = createSlice({
@@ -34,10 +57,22 @@ const uiSlice = createSlice({
       )
     },
   },
+  extraReducers: (builder) => {
+    builder
+      .addMatcher(isPending, (state, action) => {
+        if (!isApiAction(action)) return
+        state.pendingRequestIds.push(action.meta.requestId)
+      })
+      .addMatcher(isFulfilled, removeFinishedRequest)
+      .addMatcher(isRejected, removeFinishedRequest)
+  },
 })
 
 export const { showToast, removeShownToasts } = uiSlice.actions
 
 export const selectPendingToasts = (state: RootState) => state.ui.pendingToasts
+
+export const selectHasPendingRequests = (state: RootState) =>
+  state.ui.pendingRequestIds.length > 0
 
 export default uiSlice.reducer
