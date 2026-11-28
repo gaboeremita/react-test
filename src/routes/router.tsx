@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router'
 
 import AppLayout from '../layouts/AppLayout'
 import LoginPage from '../pages/LoginPage'
+import PostFormPage from '../pages/PostFormPage'
 import PostsPage from '../pages/PostsPage'
 import { PATHS } from './paths'
 import RequireAuth from './RequireAuth'
@@ -13,7 +14,10 @@ export const routes: RouteObject[] = [
     children: [
       {
         element: <AppLayout />,
-        children: [{ path: PATHS.posts, element: <PostsPage /> }],
+        children: [
+          { path: PATHS.posts, element: <PostsPage /> },
+          { path: PATHS.newPost, element: <PostFormPage /> },
+        ],
       },
     ],
   },

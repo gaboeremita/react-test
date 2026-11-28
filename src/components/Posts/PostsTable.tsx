@@ -8,6 +8,7 @@ import { useGetPostsQuery } from '../../services/postsApi'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import {
   POSTS_ROWS_PER_PAGE_OPTIONS,
+  selectCreatedPosts,
   selectPostsActiveFilter,
   selectPostsPagination,
   setPagination,
@@ -48,16 +49,38 @@ export default function PostsTable() {
   const dispatch = useAppDispatch()
   const { firstRowIndex, rowsPerPage } = useAppSelector(selectPostsPagination)
   const activeFilter = useAppSelector(selectPostsActiveFilter)
+  const createdPosts = useAppSelector(selectCreatedPosts)
+
+  const visibleCreatedPosts = activeFilter.kind === 'none' ? createdPosts : []
+  const createdPostsOnPage = visibleCreatedPosts.slice(
+    firstRowIndex,
+    firstRowIndex + rowsPerPage,
+  )
+  const serverRowsOnPage = rowsPerPage - createdPostsOnPage.length
+  const serverFirstRowIndex = Math.max(
+    0,
+    firstRowIndex - visibleCreatedPosts.length,
+  )
+
   const {
     data: postsPage,
     isFetching,
     isError,
     refetch,
-  } = useGetPostsQuery({
-    limit: rowsPerPage,
-    skip: firstRowIndex,
-    filter: activeFilter,
-  })
+  } = useGetPostsQuery(
+    {
+      limit: serverRowsOnPage,
+      skip: serverFirstRowIndex,
+      filter: activeFilter,
+    },
+    { skip: serverRowsOnPage === 0 },
+  )
+
+  const postsOnPage: PostSummary[] = [
+    ...createdPostsOnPage,
+    ...(serverRowsOnPage > 0 ? (postsPage?.posts ?? []) : []),
+  ]
+  const totalPosts = (postsPage?.total ?? 0) + visibleCreatedPosts.length
 
   const handlePageChange = (pageEvent: DataTablePageEvent) => {
     dispatch(
@@ -87,14 +110,14 @@ export default function PostsTable() {
 
   return (
     <DataTable
-      value={postsPage?.posts ?? []}
+      value={postsOnPage}
       dataKey="id"
       lazy
       paginator
       first={firstRowIndex}
       rows={rowsPerPage}
       rowsPerPageOptions={POSTS_ROWS_PER_PAGE_OPTIONS}
-      totalRecords={postsPage?.total ?? 0}
+      totalRecords={totalPosts}
       onPage={handlePageChange}
       loading={isFetching}
       emptyMessage="No hay publicaciones."

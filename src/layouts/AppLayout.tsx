@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import { Button } from 'primereact/button'
 import { Toolbar } from 'primereact/toolbar'
 
+import ToastHost from '../components/ToastHost'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { logout, selectUser } from '../store/slices/authSlice'
 
@@ -37,6 +38,7 @@ export default function AppLayout() {
       <main className="p-4">
         <Outlet />
       </main>
+      <ToastHost />
     </>
   )
 }

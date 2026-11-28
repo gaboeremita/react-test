@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 
 import { Button } from 'primereact/button'
 import {
@@ -16,6 +17,7 @@ import {
 import { Toolbar } from 'primereact/toolbar'
 
 import { useDebouncedCallback } from '../../hooks/useDebouncedCallback'
+import { PATHS } from '../../routes/paths'
 import { useGetPostTagsQuery } from '../../services/postsApi'
 import { useSearchUserNamesQuery } from '../../services/usersApi'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
@@ -42,6 +44,7 @@ function toUserOption(userName: UserName): UserOption {
 
 export default function PostsFilters() {
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const activeFilter = useAppSelector(selectPostsActiveFilter)
 
   const [searchInputText, setSearchInputText] = useState(
@@ -195,13 +198,20 @@ export default function PostsFilters() {
         </div>
       }
       end={
-        <Button
-          label="Limpiar filtros"
-          icon="pi pi-filter-slash"
-          outlined
-          onClick={handleClearFilters}
-          disabled={!hasActiveFilter}
-        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            label="Limpiar filtros"
+            icon="pi pi-filter-slash"
+            outlined
+            onClick={handleClearFilters}
+            disabled={!hasActiveFilter}
+          />
+          <Button
+            label="Nueva publicación"
+            icon="pi pi-plus"
+            onClick={() => navigate(PATHS.newPost)}
+          />
+        </div>
       }
     />
   )

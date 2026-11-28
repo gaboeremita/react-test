@@ -13,6 +13,24 @@ export interface PostSummary {
   userId: number
 }
 
+export interface PostFormValues {
+  title: string
+  body: string
+  tags: string[]
+}
+
+export interface CreatePostRequest extends PostFormValues {
+  userId: number
+}
+
+export interface CreatedPost extends CreatePostRequest {
+  id: number
+}
+
+export interface LocalPost extends PostSummary {
+  body: string
+}
+
 export interface PostsPage {
   posts: PostSummary[]
   total: number

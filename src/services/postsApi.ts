@@ -1,4 +1,9 @@
-import type { PostsPage, PostsPageRequest } from '../types/post'
+import type {
+  CreatedPost,
+  CreatePostRequest,
+  PostsPage,
+  PostsPageRequest,
+} from '../types/post'
 import type { PostsFilter } from '../types/postsFilter'
 import { api } from './api'
 
@@ -34,7 +39,15 @@ export const postsApi = api.injectEndpoints({
     getPostTags: builder.query<string[], void>({
       query: () => '/posts/tag-list',
     }),
+    createPost: builder.mutation<CreatedPost, CreatePostRequest>({
+      query: (newPost) => ({
+        url: '/posts/add',
+        method: 'POST',
+        body: newPost,
+      }),
+    }),
   }),
 })
 
-export const { useGetPostsQuery, useGetPostTagsQuery } = postsApi
+export const { useGetPostsQuery, useGetPostTagsQuery, useCreatePostMutation } =
+  postsApi
