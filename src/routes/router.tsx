@@ -1,0 +1,22 @@
+import { Navigate, type RouteObject } from 'react-router'
+
+import AppLayout from '../layouts/AppLayout'
+import LoginPage from '../pages/LoginPage'
+import PostsPage from '../pages/PostsPage'
+import { PATHS } from './paths'
+import RequireAuth from './RequireAuth'
+
+export const routes: RouteObject[] = [
+  { path: PATHS.login, element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [{ path: PATHS.posts, element: <PostsPage /> }],
+      },
+    ],
+  },
+  { path: '/', element: <Navigate to={PATHS.posts} replace /> },
+  { path: '*', element: <Navigate to={PATHS.posts} replace /> },
+]
