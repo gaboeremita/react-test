@@ -127,10 +127,102 @@ Además, `store/slices/authSlice.test.ts` prueba el reducer de autenticación, `
 
 ## Capturas
 
-_Pendiente de agregar:_
+### Inicio de sesión
 
-- Inicio de sesión.
-- Tabla de publicaciones con filtros.
-- Formulario de creación y edición.
-- Confirmación de eliminación.
-- Visor de PDF.
+Formulario de inicio de sesión.
+
+![Formulario de inicio de sesión](screenshots/login.png)
+
+Validación de campos vacíos.
+
+![Validación de campos vacíos](screenshots/login-validation.png)
+
+Credenciales incorrectas.
+
+![Credenciales incorrectas](screenshots/login-invalid-credentials.png)
+
+### Tabla de publicaciones
+
+Primera página de la tabla, con la barra de búsqueda y filtros.
+
+![Tabla de publicaciones](screenshots/posts-table.png)
+
+### Búsqueda
+
+Búsqueda con resultados.
+
+![Búsqueda con resultados](screenshots/search-results.png)
+
+Búsqueda sin resultados.
+
+![Búsqueda sin resultados](screenshots/search-no-results.png)
+
+### Filtro por usuario
+
+Búsqueda de usuarios en el filtro.
+
+![Búsqueda de usuarios](screenshots/user-filter-search.png)
+
+Publicaciones de un usuario.
+
+![Filtro por usuario aplicado](screenshots/user-filter-applied.png)
+
+### Filtro por tag
+
+Búsqueda de tags en el filtro.
+
+![Búsqueda de tags](screenshots/tag-filter-search.png)
+
+Publicaciones con un tag.
+
+![Filtro por tag aplicado](screenshots/tag-filter-applied.png)
+
+### Paginación
+
+Tabla con 50 filas por página.
+
+![Paginación con 50 filas](screenshots/pagination-50-rows.png)
+
+Última página con 50 filas por página.
+
+![Página 5 de la tabla](screenshots/pagination-page-5.png)
+
+### Detalle de publicación
+
+![Detalle de publicación](screenshots/post-details.png)
+
+### Crear, editar y eliminar
+
+Formulario de nueva publicación.
+
+![Nueva publicación](screenshots/post-create.png)
+
+Formulario de edición.
+
+![Edición de publicación](screenshots/post-edit.png)
+
+Publicación editada en la tabla, con el título y el tag nuevos.
+
+![Publicación editada en la tabla](screenshots/post-edited-in-table.png)
+
+Confirmación antes de eliminar.
+
+![Confirmación de eliminación](screenshots/post-delete-confirmation.png)
+
+### Visor de PDF
+
+Primera página al 100 %.
+
+![Visor de PDF](screenshots/pdf-viewer.png)
+
+Zoom al 200 %.
+
+![Zoom al 200 %](screenshots/pdf-zoom-200.png)
+
+Última página.
+
+![Última página del PDF](screenshots/pdf-last-page.png)
+
+Descarga del archivo.
+
+![Descarga del PDF](screenshots/pdf-download.png)
