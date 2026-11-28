@@ -5,11 +5,13 @@ import { listenerMiddleware } from './listenerMiddleware'
 import authReducer from './slices/authSlice'
 import postsReducer from './slices/postsSlice'
 import uiReducer from './slices/uiSlice'
+import usersReducer from './slices/usersSlice'
 
 const rootReducer = combineReducers({
   auth: authReducer,
   posts: postsReducer,
   ui: uiReducer,
+  users: usersReducer,
   [api.reducerPath]: api.reducer,
 })
 
