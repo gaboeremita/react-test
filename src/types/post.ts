@@ -31,7 +31,10 @@ export interface LocalPost extends PostSummary {
   body: string
 }
 
-export type PostDetails = CreatedPost
+export interface PostDetails extends CreatedPost {
+  reactions: PostReactions
+  views: number
+}
 
 export interface PostEdit {
   postId: number

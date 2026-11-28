@@ -1,31 +1,21 @@
-import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 import { Card } from 'primereact/card'
 import { ProgressSpinner } from 'primereact/progressspinner'
 
 import PostForm from '../components/Posts/PostForm'
+import { usePostDetails } from '../hooks/usePostDetails'
 import { PATHS } from '../routes/paths'
 import {
   useCreatePostMutation,
-  useGetPostQuery,
   useUpdatePostMutation,
 } from '../services/postsApi'
 import { useAppDispatch, useAppSelector } from '../store/hooks'
 import { selectUser } from '../store/slices/authSlice'
-import {
-  addCreatedPost,
-  selectCreatedPosts,
-  selectDeletedPostIds,
-  selectEditedPosts,
-  updateCreatedPost,
-} from '../store/slices/postsSlice'
+import { addCreatedPost, updateCreatedPost } from '../store/slices/postsSlice'
 import { showToast } from '../store/slices/uiSlice'
 import type { PostFormValues } from '../types/post'
-import {
-  getPostCreateFailureMessage,
-  getPostLoadFailureMessage,
-} from '../utils/postErrorMessages'
+import { getPostCreateFailureMessage } from '../utils/postErrorMessages'
 
 const POST_FORM_CARD_CLASS_NAME = 'max-w-50rem'
 
@@ -84,43 +74,12 @@ function CreatePostForm() {
 
 function EditPostForm({ postIdText }: { postIdText: string }) {
   const dispatch = useAppDispatch()
-  const navigate = useNavigate()
-  const postId = Number(postIdText)
-  const isValidPostId = Number.isInteger(postId) && postId > 0
-
-  const createdPost = useAppSelector(selectCreatedPosts).find(
-    (post) => post.id === postId,
-  )
-  const savedEdit = useAppSelector(selectEditedPosts)[postId]
-  const isDeletedPost = useAppSelector(selectDeletedPostIds).includes(postId)
-  const { data: serverPost, error: loadError } = useGetPostQuery(postId, {
-    skip: !isValidPostId || isDeletedPost || Boolean(createdPost),
-  })
+  const { postId, post, isCreatedPost } = usePostDetails(postIdText)
   const [updatePost] = useUpdatePostMutation()
   const { returnToPosts, finishWithSuccess } = useFinishPostForm()
 
-  const hasLoadFailed = !isValidPostId || isDeletedPost || Boolean(loadError)
-  let loadFailureMessage: string | null | undefined
-  if (!isValidPostId) {
-    loadFailureMessage = `La publicación «${postIdText}» no existe.`
-  } else if (isDeletedPost) {
-    loadFailureMessage = `La publicación ${postIdText} no existe.`
-  } else if (loadError) {
-    loadFailureMessage = getPostLoadFailureMessage(postIdText, loadError)
-  }
-  const hasReportedLoadFailureRef = useRef(false)
-
-  useEffect(() => {
-    if (!hasLoadFailed || hasReportedLoadFailureRef.current) return
-    hasReportedLoadFailureRef.current = true
-    if (loadFailureMessage) {
-      dispatch(showToast({ severity: 'error', summary: loadFailureMessage }))
-    }
-    navigate(PATHS.posts, { replace: true })
-  }, [hasLoadFailed, loadFailureMessage, dispatch, navigate])
-
   const handleSubmit = (postFormValues: PostFormValues) => {
-    if (createdPost) {
+    if (isCreatedPost) {
       dispatch(updateCreatedPost({ postId, values: postFormValues }))
       finishWithSuccess('Publicación actualizada.')
       return
@@ -130,11 +89,7 @@ function EditPostForm({ postIdText }: { postIdText: string }) {
     returnToPosts()
   }
 
-  const postToEdit = createdPost ?? serverPost
-  const initialValues = postToEdit && {
-    ...toPostFormValues(postToEdit),
-    ...(createdPost ? undefined : savedEdit),
-  }
+  const initialValues = post && toPostFormValues(post)
 
   return (
     <Card title="Editar publicación" className={POST_FORM_CARD_CLASS_NAME}>

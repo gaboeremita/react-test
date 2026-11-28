@@ -2,20 +2,15 @@ import { useNavigate } from 'react-router'
 
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
-import { confirmDialog } from 'primereact/confirmdialog'
 import { DataTable, type DataTablePageEvent } from 'primereact/datatable'
 import { Message } from 'primereact/message'
-import { Tag } from 'primereact/tag'
 
-import { getEditPostPath } from '../../routes/paths'
-import {
-  useDeletePostMutation,
-  useGetPostsQuery,
-} from '../../services/postsApi'
+import { useConfirmPostDeletion } from '../../hooks/useConfirmPostDeletion'
+import { getEditPostPath, getPostDetailsPath } from '../../routes/paths'
+import { useGetPostsQuery } from '../../services/postsApi'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import {
   POSTS_ROWS_PER_PAGE_OPTIONS,
-  removeCreatedPost,
   selectCreatedPosts,
   selectDeletedPostIds,
   selectEditedPosts,
@@ -23,37 +18,21 @@ import {
   selectPostsPagination,
   setPagination,
 } from '../../store/slices/postsSlice'
-import { showToast } from '../../store/slices/uiSlice'
 import type { PostSummary } from '../../types/post'
 import PostAuthorName from './PostAuthorName'
+import PostReactionCounts from './PostReactionCounts'
+import PostTagList from './PostTagList'
 
 function renderAuthor(post: PostSummary) {
   return <PostAuthorName userId={post.userId} />
 }
 
 function renderTags(post: PostSummary) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {post.tags.map((tag) => (
-        <Tag key={tag} value={tag} severity="info" />
-      ))}
-    </div>
-  )
+  return <PostTagList tags={post.tags} />
 }
 
 function renderReactions(post: PostSummary) {
-  return (
-    <div className="flex gap-3 white-space-nowrap">
-      <span aria-label={`${post.reactions.likes} me gusta`}>
-        <i className="pi pi-thumbs-up mr-1" aria-hidden="true" />
-        {post.reactions.likes}
-      </span>
-      <span aria-label={`${post.reactions.dislikes} no me gusta`}>
-        <i className="pi pi-thumbs-down mr-1" aria-hidden="true" />
-        {post.reactions.dislikes}
-      </span>
-    </div>
-  )
+  return <PostReactionCounts reactions={post.reactions} />
 }
 
 export default function PostsTable() {
@@ -64,7 +43,7 @@ export default function PostsTable() {
   const editedPosts = useAppSelector(selectEditedPosts)
   const deletedPostIds = useAppSelector(selectDeletedPostIds)
   const navigate = useNavigate()
-  const [deletePost] = useDeletePostMutation()
+  const confirmPostDeletion = useConfirmPostDeletion()
 
   const visibleCreatedPosts = activeFilter.kind === 'none' ? createdPosts : []
   const createdPostsOnPage = visibleCreatedPosts.slice(
@@ -112,35 +91,17 @@ export default function PostsTable() {
   const totalPosts =
     (postsPage?.total ?? 0) + visibleCreatedPosts.length - deletedPostsCount
 
-  const deleteConfirmedPost = (post: PostSummary) => {
-    const isCreatedPost = createdPosts.some(
-      (createdPost) => createdPost.id === post.id,
-    )
-    if (isCreatedPost) {
-      dispatch(removeCreatedPost(post.id))
-      dispatch(
-        showToast({ severity: 'success', summary: 'Publicación eliminada.' }),
-      )
-      return
-    }
-    void deletePost(post.id)
-  }
-
-  const confirmPostDeletion = (post: PostSummary) => {
-    confirmDialog({
-      header: 'Eliminar publicación',
-      message: `¿Eliminar la publicación «${post.title}»? Esta acción no se puede deshacer.`,
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Eliminar',
-      rejectLabel: 'Cancelar',
-      acceptClassName: 'p-button-danger',
-      defaultFocus: 'reject',
-      accept: () => deleteConfirmedPost(post),
-    })
-  }
-
   const renderActions = (post: PostSummary) => (
     <div className="flex gap-1">
+      <Button
+        icon="pi pi-eye"
+        rounded
+        text
+        aria-label={`Ver publicación ${post.id}`}
+        tooltip="Ver"
+        tooltipOptions={{ position: 'top' }}
+        onClick={() => navigate(getPostDetailsPath(post.id))}
+      />
       <Button
         icon="pi pi-pencil"
         rounded

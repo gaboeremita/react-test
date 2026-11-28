@@ -23,7 +23,7 @@ import {
 import { api } from './api'
 
 const POST_SUMMARY_FIELDS = 'title,tags,reactions,userId'
-const POST_DETAILS_FIELDS = 'title,body,tags,userId'
+const POST_DETAILS_FIELDS = 'title,body,tags,reactions,views,userId'
 
 function getFilterRequest(filter: PostsFilter) {
   switch (filter.kind) {
