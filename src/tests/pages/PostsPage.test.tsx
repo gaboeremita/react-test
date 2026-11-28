@@ -2,7 +2,12 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
+import { setupStore } from '../../store'
 import { AUTH_STORAGE_KEY } from '../../store/slices/authSlice'
+import {
+  addCreatedPost,
+  confirmCreatedPost,
+} from '../../store/slices/postsSlice'
 import { mockFetch, renderRoute, TEST_SESSION, TEST_USER } from '../utils'
 
 const FIRST_POSTS_PAGE = {
@@ -70,10 +75,21 @@ describe('PostsPage', () => {
     expect(postsRequestUrl?.searchParams.get('skip')).toBe('0')
   })
 
-  it('searches posts through the API', async () => {
+  it('searches posts through the API and among created posts', async () => {
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(TEST_SESSION))
     const fetchMock = mockPostsApi()
-    renderRoute('/posts')
+    const store = setupStore()
+    store.dispatch(
+      addCreatedPost({
+        id: -1,
+        title: 'A love letter',
+        body: 'Created in this browser',
+        tags: [],
+        userId: TEST_USER.id,
+      }),
+    )
+    store.dispatch(confirmCreatedPost({ temporaryId: -1, serverId: 252 }))
+    renderRoute('/posts', store)
 
     await userEvent
       .setup()
@@ -85,6 +101,9 @@ describe('PostsPage', () => {
     const searchRequestUrl = findRequestUrl(fetchMock, '/auth/posts/search')
     expect(searchRequestUrl?.searchParams.get('q')).toBe('love')
     expect(searchRequestUrl?.searchParams.get('skip')).toBe('0')
+    expect(
+      await screen.findByRole('cell', { name: 'A love letter' }),
+    ).toBeInTheDocument()
   })
 
   it('deletes a post after confirmation', async () => {

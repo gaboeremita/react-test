@@ -4,9 +4,10 @@ import type { RootState } from '..'
 import type {
   CreatedPost,
   CreatedPostConfirmation,
+  EditedPost,
   LocalPost,
   PostEdit,
-  PostFormValues,
+  SavedPostEdit,
 } from '../../types/post'
 import type { PostsFilter } from '../../types/postsFilter'
 import { readJson } from '../../utils/storage'
@@ -24,7 +25,7 @@ export interface PostsState {
   pagination: PostsPagination
   activeFilter: PostsFilter
   createdPosts: LocalPost[]
-  editedPosts: Record<number, PostFormValues>
+  editedPosts: Record<number, EditedPost>
   deletedPostIds: number[]
 }
 
@@ -57,6 +58,17 @@ function isLocalPost(value: unknown): value is LocalPost {
   )
 }
 
+function isEditedPost(value: unknown): value is EditedPost {
+  return (
+    isObject(value) &&
+    typeof value.title === 'string' &&
+    typeof value.body === 'string' &&
+    Array.isArray(value.tags) &&
+    typeof value.userId === 'number' &&
+    isObject(value.reactions)
+  )
+}
+
 function isPostsState(value: unknown): value is PostsState {
   if (!isObject(value)) return false
   const {
@@ -75,6 +87,7 @@ function isPostsState(value: unknown): value is PostsState {
     Array.isArray(createdPosts) &&
     createdPosts.every(isLocalPost) &&
     isObject(editedPosts) &&
+    Object.values(editedPosts).every(isEditedPost) &&
     isNumberArray(deletedPostIds)
   )
 }
@@ -130,8 +143,8 @@ const postsSlice = createSlice({
       )
       if (createdPost) Object.assign(createdPost, action.payload.values)
     },
-    saveEditedPost(state, action: PayloadAction<PostEdit>) {
-      state.editedPosts[action.payload.postId] = action.payload.values
+    saveEditedPost(state, action: PayloadAction<SavedPostEdit>) {
+      state.editedPosts[action.payload.postId] = action.payload.editedPost
     },
     discardEditedPost(state, action: PayloadAction<number>) {
       delete state.editedPosts[action.payload]

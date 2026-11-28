@@ -13,7 +13,7 @@ import type {
   CreatedPost,
   CreatePostRequest,
   PostDetails,
-  PostEdit,
+  UpdatePostRequest,
   PostsPage,
   PostsPageRequest,
 } from '../types/post'
@@ -104,18 +104,23 @@ export const postsApi = api.injectEndpoints({
         params: { select: POST_DETAILS_FIELDS },
       }),
     }),
-    updatePost: builder.mutation<PostDetails, PostEdit>({
+    updatePost: builder.mutation<PostDetails, UpdatePostRequest>({
       query: ({ postId, values }) => ({
         url: `/posts/${postId}`,
         method: 'PUT',
         body: values,
       }),
       async onQueryStarted(
-        { postId, values },
+        { postId, values, userId, reactions },
         { dispatch, getState, queryFulfilled },
       ) {
         const previousEdit = (getState() as RootState).posts.editedPosts[postId]
-        dispatch(saveEditedPost({ postId, values }))
+        dispatch(
+          saveEditedPost({
+            postId,
+            editedPost: { ...values, userId, reactions },
+          }),
+        )
 
         try {
           await queryFulfilled
@@ -128,7 +133,7 @@ export const postsApi = api.injectEndpoints({
         } catch (rejection) {
           dispatch(
             previousEdit
-              ? saveEditedPost({ postId, values: previousEdit })
+              ? saveEditedPost({ postId, editedPost: previousEdit })
               : discardEditedPost(postId),
           )
           const failureMessage = getPostUpdateFailureMessage(
@@ -164,7 +169,7 @@ export const postsApi = api.injectEndpoints({
           if (!postNoLongerExists) {
             dispatch(restoreDeletedPost(postId))
             if (previousEdit) {
-              dispatch(saveEditedPost({ postId, values: previousEdit }))
+              dispatch(saveEditedPost({ postId, editedPost: previousEdit }))
             }
           }
           const failureMessage = getPostDeleteFailureMessage(postId, error)

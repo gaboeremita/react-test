@@ -68,7 +68,13 @@ function EditPostForm({ postIdText }: { postIdText: string }) {
       return
     }
 
-    void updatePost({ postId, values: postFormValues })
+    if (!post) return
+    void updatePost({
+      postId,
+      values: postFormValues,
+      userId: post.userId,
+      reactions: post.reactions,
+    })
     returnToPosts()
   }
 

@@ -16,6 +16,7 @@ import {
 } from 'primereact/multiselect'
 import { Toolbar } from 'primereact/toolbar'
 
+import { SEARCH_DELAY_IN_MILLISECONDS } from '../../config'
 import { useDebouncedCallback } from '../../hooks/useDebouncedCallback'
 import { PATHS } from '../../routes/paths'
 import { useGetPostTagsQuery } from '../../services/postsApi'
@@ -27,8 +28,6 @@ import {
 } from '../../store/slices/postsSlice'
 import type { PostsFilter } from '../../types/postsFilter'
 import type { UserName } from '../../types/user'
-
-const SEARCH_DELAY_IN_MILLISECONDS = 400
 
 interface UserOption {
   id: number
@@ -42,27 +41,20 @@ function toUserOption(userName: UserName): UserOption {
   }
 }
 
-export default function PostsFilters() {
+interface PostsFiltersProps {
+  searchText: string
+  onSearchTextChange: (searchText: string) => void
+}
+
+export default function PostsFilters({
+  searchText,
+  onSearchTextChange,
+}: PostsFiltersProps) {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const activeFilter = useAppSelector(selectPostsActiveFilter)
 
-  const [searchInputText, setSearchInputText] = useState(
-    activeFilter.kind === 'search' ? activeFilter.searchText : '',
-  )
   const [userSearchText, setUserSearchText] = useState('')
-
-  const { debouncedCallback: applySearchText, cancel: cancelPendingSearch } =
-    useDebouncedCallback((searchText: string) => {
-      const trimmedSearchText = searchText.trim()
-      if (trimmedSearchText) {
-        dispatch(
-          setActiveFilter({ kind: 'search', searchText: trimmedSearchText }),
-        )
-      } else if (activeFilter.kind === 'search') {
-        dispatch(setActiveFilter({ kind: 'none' }))
-      }
-    }, SEARCH_DELAY_IN_MILLISECONDS)
 
   const {
     debouncedCallback: applyUserSearchText,
@@ -94,14 +86,7 @@ export default function PostsFilters() {
   }
 
   const replaceActiveFilter = (filter: PostsFilter) => {
-    cancelPendingSearch()
-    setSearchInputText(filter.kind === 'search' ? filter.searchText : '')
     dispatch(setActiveFilter(filter))
-  }
-
-  const handleSearchInputChange = (searchText: string) => {
-    setSearchInputText(searchText)
-    applySearchText(searchText)
   }
 
   const handleUserChange = (changeEvent: DropdownChangeEvent) => {
@@ -131,8 +116,7 @@ export default function PostsFilters() {
     replaceActiveFilter({ kind: 'none' })
   }
 
-  const hasActiveFilter =
-    activeFilter.kind !== 'none' || searchInputText.length > 0
+  const hasActiveFilter = activeFilter.kind !== 'none'
 
   return (
     <Toolbar
@@ -147,9 +131,9 @@ export default function PostsFilters() {
             <InputText
               id="posts-search"
               type="search"
-              value={searchInputText}
+              value={searchText}
               onChange={(changeEvent) =>
-                handleSearchInputChange(changeEvent.target.value)
+                onSearchTextChange(changeEvent.target.value)
               }
               placeholder="Buscar publicaciones"
             />

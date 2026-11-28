@@ -47,6 +47,21 @@ export interface PostEdit {
   values: PostFormValues
 }
 
+export interface EditedPost extends PostFormValues {
+  userId: number
+  reactions: PostReactions
+}
+
+export interface UpdatePostRequest extends PostEdit {
+  userId: number
+  reactions: PostReactions
+}
+
+export interface SavedPostEdit {
+  postId: number
+  editedPost: EditedPost
+}
+
 export interface PostsPage {
   posts: PostSummary[]
   total: number

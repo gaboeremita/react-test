@@ -3,10 +3,15 @@ import { useNavigate } from 'react-router'
 
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
-import { DataTable, type DataTablePageEvent } from 'primereact/datatable'
+import {
+  DataTable,
+  type DataTableFilterEvent,
+  type DataTablePageEvent,
+} from 'primereact/datatable'
 import { Message } from 'primereact/message'
 import { Skeleton } from 'primereact/skeleton'
 
+import { SEARCH_DELAY_IN_MILLISECONDS } from '../../config'
 import { useConfirmPostDeletion } from '../../hooks/useConfirmPostDeletion'
 import { getEditPostPath, getPostDetailsPath } from '../../routes/paths'
 import { useGetPostsQuery } from '../../services/postsApi'
@@ -18,9 +23,11 @@ import {
   selectEditedPosts,
   selectPostsActiveFilter,
   selectPostsPagination,
+  setActiveFilter,
   setPagination,
 } from '../../store/slices/postsSlice'
 import type { PostSummary } from '../../types/post'
+import type { PostsFilter } from '../../types/postsFilter'
 import PostAuthorName from './PostAuthorName'
 import PostReactionCounts from './PostReactionCounts'
 import PostTagList from './PostTagList'
@@ -68,6 +75,37 @@ function renderId(post: PostsTableRow) {
   return post.id
 }
 
+interface FilterablePost {
+  title: string
+  body: string
+  tags: string[]
+  userId: number
+}
+
+function matchesPostsFilter(post: FilterablePost, filter: PostsFilter) {
+  switch (filter.kind) {
+    case 'none':
+      return true
+    case 'search': {
+      const searchText = filter.searchText.toLowerCase()
+      return (
+        post.title.toLowerCase().includes(searchText) ||
+        post.body.toLowerCase().includes(searchText)
+      )
+    }
+    case 'user':
+      return post.userId === filter.userId
+    case 'tag':
+      return post.tags.includes(filter.tag)
+  }
+}
+
+function getGlobalFilterText(filterEvent: DataTableFilterEvent) {
+  const globalFilter = filterEvent.filters.global
+  if (!globalFilter || !('value' in globalFilter)) return ''
+  return String(globalFilter.value ?? '').trim()
+}
+
 function renderAuthor(post: PostSummary) {
   return <PostAuthorName userId={post.userId} />
 }
@@ -80,7 +118,11 @@ function renderReactions(post: PostSummary) {
   return <PostReactionCounts reactions={post.reactions} />
 }
 
-export default function PostsTable() {
+interface PostsTableProps {
+  searchText: string
+}
+
+export default function PostsTable({ searchText }: PostsTableProps) {
   const dispatch = useAppDispatch()
   const { firstRowIndex, rowsPerPage } = useAppSelector(selectPostsPagination)
   const activeFilter = useAppSelector(selectPostsActiveFilter)
@@ -90,16 +132,28 @@ export default function PostsTable() {
   const navigate = useNavigate()
   const confirmPostDeletion = useConfirmPostDeletion()
 
-  const visibleCreatedPosts = activeFilter.kind === 'none' ? createdPosts : []
-  const createdPostsOnPage = visibleCreatedPosts.slice(
+  const isFiltering = activeFilter.kind !== 'none'
+  const matchingCreatedPosts = createdPosts.filter((createdPost) =>
+    matchesPostsFilter(createdPost, activeFilter),
+  )
+  const matchingEditedPosts: PostsTableRow[] = isFiltering
+    ? Object.entries(editedPosts)
+        .map(([postIdText, editedPost]) => ({
+          id: Number(postIdText),
+          ...editedPost,
+        }))
+        .filter((editedPost) => matchesPostsFilter(editedPost, activeFilter))
+    : []
+  const localPosts: PostsTableRow[] = [
+    ...matchingCreatedPosts,
+    ...matchingEditedPosts,
+  ]
+  const localPostsOnPage = localPosts.slice(
     firstRowIndex,
     firstRowIndex + rowsPerPage,
   )
-  const serverRowsOnPage = rowsPerPage - createdPostsOnPage.length
-  const serverFirstRowIndex = Math.max(
-    0,
-    firstRowIndex - visibleCreatedPosts.length,
-  )
+  const serverRowsOnPage = rowsPerPage - localPostsOnPage.length
+  const serverFirstRowIndex = Math.max(0, firstRowIndex - localPosts.length)
 
   const {
     data: postsPage,
@@ -117,10 +171,12 @@ export default function PostsTable() {
 
   const serverPostsOnPage = serverRowsOnPage > 0 ? (postsPage?.posts ?? []) : []
   const remainingServerPostsOnPage = serverPostsOnPage.filter(
-    (serverPost) => !deletedPostIds.includes(serverPost.id),
+    (serverPost) =>
+      !deletedPostIds.includes(serverPost.id) &&
+      !(isFiltering && serverPost.id in editedPosts),
   )
   const postsOnPage: PostsTableRow[] = [
-    ...createdPostsOnPage,
+    ...localPostsOnPage,
     ...remainingServerPostsOnPage.map((serverPost) => {
       const savedEdit = editedPosts[serverPost.id]
       return savedEdit
@@ -129,12 +185,11 @@ export default function PostsTable() {
     }),
   ]
 
-  const deletedPostsCount =
-    activeFilter.kind === 'none'
-      ? deletedPostIds.length
-      : serverPostsOnPage.length - remainingServerPostsOnPage.length
+  const removedServerPostsCount = isFiltering
+    ? serverPostsOnPage.length - remainingServerPostsOnPage.length
+    : deletedPostIds.length
   const totalPosts =
-    (postsPage?.total ?? 0) + visibleCreatedPosts.length - deletedPostsCount
+    (postsPage?.total ?? 0) + localPosts.length - removedServerPostsCount
 
   const renderActions = (post: PostsTableRow) => (
     <div className="flex gap-1">
@@ -176,6 +231,13 @@ export default function PostsTable() {
     id: `${SKELETON_ROW_KEY_PREFIX}${rowIndex}`,
   }))
 
+  const handleGlobalFilter = (filterEvent: DataTableFilterEvent) => {
+    const filterText = getGlobalFilterText(filterEvent)
+    if (filterText) {
+      dispatch(setActiveFilter({ kind: 'search', searchText: filterText }))
+    }
+  }
+
   const handlePageChange = (pageEvent: DataTablePageEvent) => {
     dispatch(
       setPagination({
@@ -213,6 +275,9 @@ export default function PostsTable() {
       rowsPerPageOptions={POSTS_ROWS_PER_PAGE_OPTIONS}
       totalRecords={totalPosts}
       onPage={handlePageChange}
+      globalFilter={searchText}
+      onFilter={handleGlobalFilter}
+      filterDelay={SEARCH_DELAY_IN_MILLISECONDS}
       aria-busy={isFetching}
       emptyMessage="No hay publicaciones."
       stripedRows
