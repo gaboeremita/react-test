@@ -1,5 +1,10 @@
 import type { RootState } from '../store'
-import { discardEditedPost, saveEditedPost } from '../store/slices/postsSlice'
+import {
+  discardEditedPost,
+  markPostDeleted,
+  restoreDeletedPost,
+  saveEditedPost,
+} from '../store/slices/postsSlice'
 import { showToast } from '../store/slices/uiSlice'
 import type {
   CreatedPost,
@@ -10,8 +15,11 @@ import type {
   PostsPageRequest,
 } from '../types/post'
 import type { PostsFilter } from '../types/postsFilter'
-import type { ApiError } from '../utils/apiErrors'
-import { getPostUpdateFailureMessage } from '../utils/postErrorMessages'
+import { getApiErrorKind, getQueryRejectionError } from '../utils/apiErrors'
+import {
+  getPostDeleteFailureMessage,
+  getPostUpdateFailureMessage,
+} from '../utils/postErrorMessages'
 import { api } from './api'
 
 const POST_SUMMARY_FIELDS = 'title,tags,reactions,userId'
@@ -87,14 +95,43 @@ export const postsApi = api.injectEndpoints({
               ? saveEditedPost({ postId, values: previousEdit })
               : discardEditedPost(postId),
           )
-          const { error, isUnhandledError } = rejection as {
-            error: ApiError
-            isUnhandledError: boolean
-          }
           const failureMessage = getPostUpdateFailureMessage(
             postId,
-            isUnhandledError ? undefined : error,
+            getQueryRejectionError(rejection),
           )
+          if (failureMessage) {
+            dispatch(showToast({ severity: 'error', summary: failureMessage }))
+          }
+        }
+      },
+    }),
+    deletePost: builder.mutation<PostDetails, number>({
+      query: (postId) => ({
+        url: `/posts/${postId}`,
+        method: 'DELETE',
+      }),
+      async onQueryStarted(postId, { dispatch, getState, queryFulfilled }) {
+        const previousEdit = (getState() as RootState).posts.editedPosts[postId]
+        dispatch(markPostDeleted(postId))
+
+        try {
+          await queryFulfilled
+          dispatch(
+            showToast({
+              severity: 'success',
+              summary: 'Publicación eliminada.',
+            }),
+          )
+        } catch (rejection) {
+          const error = getQueryRejectionError(rejection)
+          const postNoLongerExists = getApiErrorKind(error) === 'notFound'
+          if (!postNoLongerExists) {
+            dispatch(restoreDeletedPost(postId))
+            if (previousEdit) {
+              dispatch(saveEditedPost({ postId, values: previousEdit }))
+            }
+          }
+          const failureMessage = getPostDeleteFailureMessage(postId, error)
           if (failureMessage) {
             dispatch(showToast({ severity: 'error', summary: failureMessage }))
           }
@@ -110,4 +147,5 @@ export const {
   useCreatePostMutation,
   useGetPostQuery,
   useUpdatePostMutation,
+  useDeletePostMutation,
 } = postsApi

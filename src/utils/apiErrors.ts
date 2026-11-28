@@ -9,6 +9,14 @@ export type ApiErrorKind =
 export const CONNECTION_ERROR_MESSAGE =
   'No se pudo conectar con el servidor. Intente de nuevo.'
 
+export function getQueryRejectionError(rejection: unknown) {
+  const { error, isUnhandledError } = rejection as {
+    error: ApiError
+    isUnhandledError: boolean
+  }
+  return isUnhandledError ? undefined : error
+}
+
 export function getApiErrorKind(error: ApiError | undefined): ApiErrorKind {
   if (!error || !('status' in error)) return 'server'
 

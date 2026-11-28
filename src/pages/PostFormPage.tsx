@@ -16,6 +16,7 @@ import { selectUser } from '../store/slices/authSlice'
 import {
   addCreatedPost,
   selectCreatedPosts,
+  selectDeletedPostIds,
   selectEditedPosts,
   updateCreatedPost,
 } from '../store/slices/postsSlice'
@@ -91,16 +92,22 @@ function EditPostForm({ postIdText }: { postIdText: string }) {
     (post) => post.id === postId,
   )
   const savedEdit = useAppSelector(selectEditedPosts)[postId]
+  const isDeletedPost = useAppSelector(selectDeletedPostIds).includes(postId)
   const { data: serverPost, error: loadError } = useGetPostQuery(postId, {
-    skip: !isValidPostId || Boolean(createdPost),
+    skip: !isValidPostId || isDeletedPost || Boolean(createdPost),
   })
   const [updatePost] = useUpdatePostMutation()
   const { returnToPosts, finishWithSuccess } = useFinishPostForm()
 
-  const hasLoadFailed = !isValidPostId || Boolean(loadError)
-  const loadFailureMessage = !isValidPostId
-    ? `La publicación «${postIdText}» no existe.`
-    : loadError && getPostLoadFailureMessage(postIdText, loadError)
+  const hasLoadFailed = !isValidPostId || isDeletedPost || Boolean(loadError)
+  let loadFailureMessage: string | null | undefined
+  if (!isValidPostId) {
+    loadFailureMessage = `La publicación «${postIdText}» no existe.`
+  } else if (isDeletedPost) {
+    loadFailureMessage = `La publicación ${postIdText} no existe.`
+  } else if (loadError) {
+    loadFailureMessage = getPostLoadFailureMessage(postIdText, loadError)
+  }
   const hasReportedLoadFailureRef = useRef(false)
 
   useEffect(() => {

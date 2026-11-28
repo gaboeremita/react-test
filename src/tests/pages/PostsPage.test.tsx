@@ -28,6 +28,12 @@ function mockPostsApi() {
     if (route === 'GET /auth/posts/tag-list') {
       return { status: 200, body: ['history', 'american'] }
     }
+    if (route === 'DELETE /auth/posts/1') {
+      return {
+        status: 200,
+        body: { ...FIRST_POSTS_PAGE.posts[0], isDeleted: true },
+      }
+    }
     if (route === 'GET /auth/users/121') {
       return {
         status: 200,
@@ -79,5 +85,33 @@ describe('PostsPage', () => {
     const searchRequestUrl = findRequestUrl(fetchMock, '/auth/posts/search')
     expect(searchRequestUrl?.searchParams.get('q')).toBe('love')
     expect(searchRequestUrl?.searchParams.get('skip')).toBe('0')
+  })
+
+  it('deletes a post after confirmation', async () => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(TEST_SESSION))
+    const fetchMock = mockPostsApi()
+    renderRoute('/posts')
+    const user = userEvent.setup()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Eliminar publicación 1' }),
+    )
+    expect(
+      await screen.findByText(
+        '¿Eliminar la publicación «His mother had always taught him»? Esta acción no se puede deshacer.',
+      ),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Eliminar' }))
+
+    expect(
+      await screen.findByText('Publicación eliminada.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('cell', { name: 'His mother had always taught him' }),
+    ).not.toBeInTheDocument()
+    const deleteRequest = fetchMock.mock.calls
+      .map(([request]) => request as Request)
+      .find((request) => request.method === 'DELETE')
+    expect(new URL(deleteRequest!.url).pathname).toBe('/auth/posts/1')
   })
 })

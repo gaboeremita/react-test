@@ -2,21 +2,28 @@ import { useNavigate } from 'react-router'
 
 import { Button } from 'primereact/button'
 import { Column } from 'primereact/column'
+import { confirmDialog } from 'primereact/confirmdialog'
 import { DataTable, type DataTablePageEvent } from 'primereact/datatable'
 import { Message } from 'primereact/message'
 import { Tag } from 'primereact/tag'
 
 import { getEditPostPath } from '../../routes/paths'
-import { useGetPostsQuery } from '../../services/postsApi'
+import {
+  useDeletePostMutation,
+  useGetPostsQuery,
+} from '../../services/postsApi'
 import { useAppDispatch, useAppSelector } from '../../store/hooks'
 import {
   POSTS_ROWS_PER_PAGE_OPTIONS,
+  removeCreatedPost,
   selectCreatedPosts,
+  selectDeletedPostIds,
   selectEditedPosts,
   selectPostsActiveFilter,
   selectPostsPagination,
   setPagination,
 } from '../../store/slices/postsSlice'
+import { showToast } from '../../store/slices/uiSlice'
 import type { PostSummary } from '../../types/post'
 import PostAuthorName from './PostAuthorName'
 
@@ -55,7 +62,9 @@ export default function PostsTable() {
   const activeFilter = useAppSelector(selectPostsActiveFilter)
   const createdPosts = useAppSelector(selectCreatedPosts)
   const editedPosts = useAppSelector(selectEditedPosts)
+  const deletedPostIds = useAppSelector(selectDeletedPostIds)
   const navigate = useNavigate()
+  const [deletePost] = useDeletePostMutation()
 
   const visibleCreatedPosts = activeFilter.kind === 'none' ? createdPosts : []
   const createdPostsOnPage = visibleCreatedPosts.slice(
@@ -83,9 +92,12 @@ export default function PostsTable() {
   )
 
   const serverPostsOnPage = serverRowsOnPage > 0 ? (postsPage?.posts ?? []) : []
+  const remainingServerPostsOnPage = serverPostsOnPage.filter(
+    (serverPost) => !deletedPostIds.includes(serverPost.id),
+  )
   const postsOnPage: PostSummary[] = [
     ...createdPostsOnPage,
-    ...serverPostsOnPage.map((serverPost) => {
+    ...remainingServerPostsOnPage.map((serverPost) => {
       const savedEdit = editedPosts[serverPost.id]
       return savedEdit
         ? { ...serverPost, title: savedEdit.title, tags: savedEdit.tags }
@@ -93,18 +105,63 @@ export default function PostsTable() {
     }),
   ]
 
+  const deletedPostsCount =
+    activeFilter.kind === 'none'
+      ? deletedPostIds.length
+      : serverPostsOnPage.length - remainingServerPostsOnPage.length
+  const totalPosts =
+    (postsPage?.total ?? 0) + visibleCreatedPosts.length - deletedPostsCount
+
+  const deleteConfirmedPost = (post: PostSummary) => {
+    const isCreatedPost = createdPosts.some(
+      (createdPost) => createdPost.id === post.id,
+    )
+    if (isCreatedPost) {
+      dispatch(removeCreatedPost(post.id))
+      dispatch(
+        showToast({ severity: 'success', summary: 'Publicación eliminada.' }),
+      )
+      return
+    }
+    void deletePost(post.id)
+  }
+
+  const confirmPostDeletion = (post: PostSummary) => {
+    confirmDialog({
+      header: 'Eliminar publicación',
+      message: `¿Eliminar la publicación «${post.title}»? Esta acción no se puede deshacer.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Eliminar',
+      rejectLabel: 'Cancelar',
+      acceptClassName: 'p-button-danger',
+      defaultFocus: 'reject',
+      accept: () => deleteConfirmedPost(post),
+    })
+  }
+
   const renderActions = (post: PostSummary) => (
-    <Button
-      icon="pi pi-pencil"
-      rounded
-      text
-      aria-label={`Editar publicación ${post.id}`}
-      tooltip="Editar"
-      tooltipOptions={{ position: 'top' }}
-      onClick={() => navigate(getEditPostPath(post.id))}
-    />
+    <div className="flex gap-1">
+      <Button
+        icon="pi pi-pencil"
+        rounded
+        text
+        aria-label={`Editar publicación ${post.id}`}
+        tooltip="Editar"
+        tooltipOptions={{ position: 'top' }}
+        onClick={() => navigate(getEditPostPath(post.id))}
+      />
+      <Button
+        icon="pi pi-trash"
+        rounded
+        text
+        severity="danger"
+        aria-label={`Eliminar publicación ${post.id}`}
+        tooltip="Eliminar"
+        tooltipOptions={{ position: 'top' }}
+        onClick={() => confirmPostDeletion(post)}
+      />
+    </div>
   )
-  const totalPosts = (postsPage?.total ?? 0) + visibleCreatedPosts.length
 
   const handlePageChange = (pageEvent: DataTablePageEvent) => {
     dispatch(

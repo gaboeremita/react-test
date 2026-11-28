@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router'
 
 import { Button } from 'primereact/button'
+import { ConfirmDialog } from 'primereact/confirmdialog'
 import { Toolbar } from 'primereact/toolbar'
 
 import ToastHost from '../components/ToastHost'
@@ -39,6 +40,7 @@ export default function AppLayout() {
         <Outlet />
       </main>
       <ToastHost />
+      <ConfirmDialog />
     </>
   )
 }

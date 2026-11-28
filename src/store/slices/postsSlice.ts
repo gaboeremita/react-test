@@ -22,6 +22,7 @@ export interface PostsState {
   activeFilter: PostsFilter
   createdPosts: LocalPost[]
   editedPosts: Record<number, PostFormValues>
+  deletedPostIds: number[]
 }
 
 const initialState: PostsState = {
@@ -29,6 +30,7 @@ const initialState: PostsState = {
   activeFilter: { kind: 'none' },
   createdPosts: [],
   editedPosts: {},
+  deletedPostIds: [],
 }
 
 const postsSlice = createSlice({
@@ -67,6 +69,22 @@ const postsSlice = createSlice({
     discardEditedPost(state, action: PayloadAction<number>) {
       delete state.editedPosts[action.payload]
     },
+    removeCreatedPost(state, action: PayloadAction<number>) {
+      state.createdPosts = state.createdPosts.filter(
+        (post) => post.id !== action.payload,
+      )
+    },
+    markPostDeleted(state, action: PayloadAction<number>) {
+      if (!state.deletedPostIds.includes(action.payload)) {
+        state.deletedPostIds.push(action.payload)
+      }
+      delete state.editedPosts[action.payload]
+    },
+    restoreDeletedPost(state, action: PayloadAction<number>) {
+      state.deletedPostIds = state.deletedPostIds.filter(
+        (postId) => postId !== action.payload,
+      )
+    },
   },
   extraReducers: (builder) => {
     builder.addCase(logout, () => initialState)
@@ -80,6 +98,9 @@ export const {
   updateCreatedPost,
   saveEditedPost,
   discardEditedPost,
+  removeCreatedPost,
+  markPostDeleted,
+  restoreDeletedPost,
 } = postsSlice.actions
 
 export const selectPostsPagination = (state: RootState) =>
@@ -88,5 +109,7 @@ export const selectPostsActiveFilter = (state: RootState) =>
   state.posts.activeFilter
 export const selectCreatedPosts = (state: RootState) => state.posts.createdPosts
 export const selectEditedPosts = (state: RootState) => state.posts.editedPosts
+export const selectDeletedPostIds = (state: RootState) =>
+  state.posts.deletedPostIds
 
 export default postsSlice.reducer

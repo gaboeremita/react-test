@@ -50,3 +50,20 @@ export function getPostUpdateFailureMessage(
       return `El servidor no pudo actualizar la publicación ${postId}. Intente de nuevo.`
   }
 }
+
+export function getPostDeleteFailureMessage(
+  postId: number,
+  error: ApiError | undefined,
+) {
+  switch (getApiErrorKind(error)) {
+    case 'unauthorized':
+      return null
+    case 'notFound':
+      return `La publicación ${postId} ya no existe.`
+    case 'network':
+      return CONNECTION_ERROR_MESSAGE
+    case 'badRequest':
+    case 'server':
+      return `El servidor no pudo eliminar la publicación ${postId}. Intente de nuevo.`
+  }
+}
