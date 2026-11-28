@@ -9,9 +9,11 @@ import type {
   PostFormValues,
 } from '../../types/post'
 import type { PostsFilter } from '../../types/postsFilter'
+import { readJson } from '../../utils/storage'
 import { logout } from './authSlice'
 
 export const POSTS_ROWS_PER_PAGE_OPTIONS = [10, 20, 50]
+export const POSTS_STORAGE_KEY = 'posts'
 
 export interface PostsPagination {
   firstRowIndex: number
@@ -34,9 +36,63 @@ const initialState: PostsState = {
   deletedPostIds: [],
 }
 
+const POSTS_FILTER_KINDS = new Set(['none', 'search', 'user', 'tag'])
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isNumberArray(value: unknown): value is number[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'number')
+}
+
+function isLocalPost(value: unknown): value is LocalPost {
+  return (
+    isObject(value) &&
+    typeof value.id === 'number' &&
+    typeof value.title === 'string' &&
+    typeof value.body === 'string' &&
+    Array.isArray(value.tags) &&
+    typeof value.userId === 'number'
+  )
+}
+
+function isPostsState(value: unknown): value is PostsState {
+  if (!isObject(value)) return false
+  const {
+    pagination,
+    activeFilter,
+    createdPosts,
+    editedPosts,
+    deletedPostIds,
+  } = value
+  return (
+    isObject(pagination) &&
+    typeof pagination.firstRowIndex === 'number' &&
+    typeof pagination.rowsPerPage === 'number' &&
+    isObject(activeFilter) &&
+    POSTS_FILTER_KINDS.has(activeFilter.kind as string) &&
+    Array.isArray(createdPosts) &&
+    createdPosts.every(isLocalPost) &&
+    isObject(editedPosts) &&
+    isNumberArray(deletedPostIds)
+  )
+}
+
+function loadInitialState(): PostsState {
+  const storedPostsState = readJson(POSTS_STORAGE_KEY)
+  if (!isPostsState(storedPostsState)) return initialState
+  return {
+    ...storedPostsState,
+    createdPosts: storedPostsState.createdPosts.filter(
+      (post) => !post.isSaving,
+    ),
+  }
+}
+
 const postsSlice = createSlice({
   name: 'posts',
-  initialState,
+  initialState: loadInitialState,
   reducers: {
     setPagination(state, action: PayloadAction<PostsPagination>) {
       state.pagination = action.payload
